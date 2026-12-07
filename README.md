@@ -52,7 +52,7 @@ These matter more than any tool choice.
 1. **Plain files you own.** Store notes as plain text (Markdown is the usual choice). Any app can open them, any AI can read them, and they'll outlive whatever app you use today.
 2. **One topic per note.** Small notes are easier to link, find, update and hand to an AI than long ones.
 3. **Separate what's yours from what the AI maintains.** Your own writing keeps your voice. Summaries, indexes and the reference material built from your notes are the AI's job. Decide where that line is and write it down.
-4. **Private by default.** Nothing leaves the vault unless you mark it, one item at a time. The AI never makes that call for you.
+4. **Private by default.** Nothing leaves the vault unless you mark it, one item at a time. The AI never makes that call for you. And remember that "private" covers the AI too: anything a cloud model reads goes to its provider. Fence off what it must never see (a folder the rulebook says never to open, or a local model for those notes). See [13.1](#131-your-data-goes-to-the-ai-provider).
 5. **Record evidence, not just claims.** "I'm into X" is weak. "Came back to X in 60 separate weeks over three years" is strong. The same goes for skills: record what you've *done*, not what you've read about.
 6. **Keep what you did apart from what you learned about.** When the AI fills in background research, it goes in a clearly labeled section. Otherwise your notes slowly start to imply experience you don't have.
 7. **Corrections stick.** When you tell the AI a fact is wrong, it fixes the note *and* records the correction where future sessions will see it, so the next session doesn't repeat the mistake.
@@ -84,6 +84,11 @@ You need three things: somewhere to write, a way to sync and back up, and an AI 
 
 If you want an AI agent to edit your notes and you want to be able to undo anything it does, **Git is the strongest choice**: every change is a commit you can inspect and revert.
 
+Two cautions if you use Git:
+
+- **Keep big binaries out of it.** PDFs, photos, audio and video bloat a repo fast, and every version stays in its history forever. Either track them with **Git LFS**, or keep them in a separate synced folder (Syncthing, cloud drive) and link to them from your Markdown.
+- **Git isn't a backup on its own.** A remote plus one computer is two copies that share failure paths (one bad force-push, one compromised account). Add an independent backup: a second remote, an external drive, or a backup service.
+
 ### 3.3 The AI helper
 
 | Option | How it works |
@@ -92,7 +97,7 @@ If you want an AI agent to edit your notes and you want to be able to undo anyth
 | **A note-app plugin** | AI inside the editor, usually limited to the open note or a search. |
 | **Any chat assistant, no file access** | Still useful. It hands you a finished note to paste in (see section 5.3). |
 
-Most people end up using two: an agent for big jobs and a phone chat for capture on the go.
+Many setups use two: an agent for big jobs and a phone chat for capture on the go.
 
 > **Example setup**
 > Obsidian on a Linux desktop and an Android phone. The vault is a private GitHub repo. The desktop syncs with the *Obsidian Git* plugin (auto commit/push, auto pull every 5 minutes); the phone uses the *GitSync* app. Claude Code does the heavy work. Phone chats hand over paste-ready notes.
@@ -231,7 +236,7 @@ Add a short file (e.g. `AI - read this first.md`) that you paste into, or attach
 That way any AI chat can contribute to the vault without having write access. Keep the two rulebooks in step.
 
 > **Example setup**
-> `CLAUDE.md` holds the folder map, the two-website rules, the routines and the general rules, and pulls in a short `MEMORY.md`. A separate "read this first" file serves phone and web chats and ends with the paste-ready-note instruction.
+> `CLAUDE.md` holds the folder map, the rules for its two websites (a named one and an anonymous one; see [section 11](#11-optional-publish-part-of-it)), the routines and the general rules, and pulls in a short `MEMORY.md`. A separate "read this first" file serves phone and web chats and ends with the paste-ready-note instruction.
 
 ---
 
@@ -301,14 +306,14 @@ A reasonable bar for "this deserves a note" is something like **5+ separate week
 > - About 140 videos between Mar 2022 and Nov 2025 (61 weeks), ~30% short clips, ~12 searches.
 > - Sources: Channel A, Channel B.
 > ```
-> A starting point for the counting script (YouTube JSON export):
+> A starting point for the counting script (YouTube JSON export, Python 3.11+). It applies only the count part of the bar; checking for active signals (searches, chats) is a separate step:
 > ```python
 > import json, sys, collections, datetime as dt
 > rows = json.load(open(sys.argv[1], encoding="utf-8"))
 > stats = collections.defaultdict(lambda: {"n": 0, "weeks": set(), "first": None, "last": None})
 > for r in rows:
->     if "subtitles" not in r:      # removed videos, ads
->         continue
+>     if r.get("header") != "YouTube" or "subtitles" not in r:
+>         continue                  # skips YouTube Music plays, removed videos, ads
 >     ch = r["subtitles"][0]["name"]
 >     t = dt.datetime.fromisoformat(r["time"].replace("Z", "+00:00"))
 >     s = stats[ch]; s["n"] += 1; s["weeks"].add(t.strftime("%G-W%V"))
@@ -361,7 +366,7 @@ A wiki of hundreds of pages is too big for one AI session. What scales:
 A second brain goes stale the moment adding to it is a chore. Make capture effortless and filing someone else's job.
 
 - **One drop zone** for anything worth keeping: a pasted chat, a voice-note transcript, a list of links, rough notes. One file per drop; put the date and topic in the name.
-- **One phrase to file it** ("file this"). The AI matches it to the right page, merges **only what's new** into the right sections, updates dates, rebuilds the index, logs it, and deletes the dropped file. Anything unclear stays put with a question.
+- **One phrase to file it** ("file this"). The AI matches it to the right page, merges **only what's new** into the right sections, updates dates, rebuilds the index, logs it, and **moves the original into `Sources/`** so the raw version is never lost. Anything unclear stays put with a question.
 - **A README inside the drop zone** with these instructions, so any session or any assistant finds them.
 - **Re-run your exports** every few months and add only what's new.
 - **A regular lint** (weekly or monthly) to catch drift.
@@ -385,6 +390,8 @@ Some directions:
 - **Health, fitness, cooking, hobbies**: logs and experiments in one searchable place (keep the sensitive parts private)
 
 ### 10.1 Career: a job hunt grounded in real skills and interests
+
+This is the deepest worked example in the guide, because it's where grounding in your own facts matters most. The same pattern (a profile, a list of confirmed facts, a tracker, one note per item) carries over to other uses.
 
 Useful pieces (name them however you like):
 
@@ -484,6 +491,7 @@ Gitignoring exports keeps them off GitHub, but **anything a cloud AI reads is se
 - **Read the provider's data terms** for your plan: how long they keep conversations, and whether they train on them. Turn off training on your data where you can.
 - **Send summaries, not raw dumps.** Have a local script do the counting and clustering (section 7), and give the AI only topic names, counts and titles. It rarely needs the full export.
 - **Strip what you'd never share** before the AI sees it: messages, contacts, locations, health, finances.
+- **Fence off a folder.** Keep notes a cloud model must never read (health, finances, other people) in one folder, tell the agent in the rulebook never to open it, and deny it in the agent's file permissions where the tool supports that.
 - **Consider a local model** (Ollama, LM Studio, llama.cpp) for the most sensitive sources. It's slower and less capable, but nothing leaves your machine.
 
 ### 13.2 Prompt injection
