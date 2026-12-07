@@ -236,7 +236,7 @@ Add a short file (e.g. `AI - read this first.md`) that you paste into, or attach
 That way any AI chat can contribute to the vault without having write access. Keep the two rulebooks in step.
 
 > **Example setup**
-> `CLAUDE.md` holds the folder map, the rules for its two websites (a named one and an anonymous one; see [section 11](#11-optional-publish-part-of-it)), the routines and the general rules, and pulls in a short `MEMORY.md`. A separate "read this first" file serves phone and web chats and ends with the paste-ready-note instruction.
+> `CLAUDE.md` holds the folder map, the publishing rules for its one public site (see [section 11](#11-optional-publish-part-of-it)), the routines and the general rules, and pulls in a short `MEMORY.md`. A separate "read this first" file serves phone and web chats and ends with the paste-ready-note instruction.
 
 ---
 
@@ -461,10 +461,10 @@ Guardrails that matter whichever you choose:
 - **Strip links to unpublished notes**, link text included, so private titles don't leak.
 - **Strip image metadata** (EXIF/GPS) at build time.
 - **The AI never flips the publish switch.** You pick every public page yourself.
-- If you run an **anonymous site** alongside a named one: each note goes to one site only, and keep a list of identifying words that makes the anonymous build fail if one shows up.
+- **Optional idea: a second, anonymous site.** If you'd like somewhere to write without your name attached, the same build can target two sites. Send each note to one site only, and keep a list of identifying words that makes the anonymous build fail if one shows up.
 
 > **Example setup**
-> A Python `build.py` (with `markdown` and `pyyaml`) turns notes marked for publishing into interest pages, project cards, recipe tiles and galleries, with a homepage built from one note per section. A GitHub Actions workflow runs it on every push to `main` and pushes the HTML to a separate public repo served by GitHub Pages, using a fine-grained token limited to that repo. It goes live in about a minute.
+> A Python `build.py` (with `markdown` and `pyyaml`) turns notes marked for publishing into interest pages, project cards, recipe tiles and galleries, with a homepage built from one note per section. A GitHub Actions workflow runs it on every push to `main` and pushes the HTML to a separate public repo served by GitHub Pages, using a fine-grained token limited to that repo. It goes live in about a minute. This setup has one public site.
 
 ---
 
