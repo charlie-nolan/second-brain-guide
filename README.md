@@ -1,502 +1,526 @@
-# Build an AI-maintained second brain
+# Build an AI-assisted second brain
 
-A step-by-step guide to a private Obsidian vault that an AI assistant helps maintain. It turns years of your own activity history into a personal wiki of your interests, publishes only what you pick to a personal website, and works as a grounded knowledge base for job hunting, so your resumes are built from skills you really have and the jobs you look at match what you're really into.
+A guide to building a personal knowledge base that an AI assistant helps you keep organized. You can grow it from your own activity history, use it to learn and remember more, and point it at real goals: a job hunt, a research project, a creative practice, a business.
 
-Everything here is plain Markdown in a Git repo. No database, no paid note service, no lock-in. The AI helper in this guide is Claude Code, but any assistant that can read and write files and use Git will work.
+It isn't a template to copy. Each section explains the idea, gives you choices, and ends with an **Example setup** box showing how one real setup did it. Take the parts that fit your life and skip the rest.
 
 **Contents**
 
-1. [The idea in one minute](#1-the-idea-in-one-minute)
-2. [The vault and sync (desktop and phone)](#2-the-vault-and-sync)
-3. [The map file: how the AI knows the rules](#3-the-map-file)
-4. [Folder layout and note format](#4-folder-layout-and-note-format)
-5. [Routines: inbox, ingest, query, lint, log](#5-routines)
-6. [Mining your activity history for interests](#6-mining-your-activity-history-for-interests)
-7. [Building the personal wiki](#7-building-the-personal-wiki)
-8. [The deep-dive filing habit](#8-the-deep-dive-filing-habit)
-9. [Publishing a website from the vault](#9-publishing-a-website-from-the-vault)
-10. [The career layer: a job-hunt RAG over your own life](#10-the-career-layer)
-11. [Project records: design histories, changelogs, courses](#11-project-records)
-12. [Small tricks that made it work](#12-small-tricks-that-made-it-work)
+1. [What this is](#1-what-this-is)
+2. [Principles that make it work](#2-principles-that-make-it-work)
+3. [Choose your tools](#3-choose-your-tools)
+4. [Design your structure](#4-design-your-structure)
+5. [Give your AI a rulebook](#5-give-your-ai-a-rulebook)
+6. [Routines: the jobs you hand off](#6-routines)
+7. [Seed it from your own history](#7-seed-it-from-your-own-history) (plus a separate page: [How to export your history from every app](history-exports.md))
+8. [Grow a personal wiki](#8-grow-a-personal-wiki)
+9. [Keep it alive: a capture habit](#9-keep-it-alive)
+10. [Put it to work: use cases](#10-put-it-to-work)
+11. [Optional: publish part of it](#11-optional-publish-part-of-it)
+12. [Small tricks](#12-small-tricks)
 13. [Privacy checklist](#13-privacy-checklist)
-14. [Copy-paste starter prompt](#14-copy-paste-starter-prompt)
+14. [Starter prompt](#14-starter-prompt)
 
 ---
 
-## 1. The idea in one minute
+## 1. What this is
 
-- **You write; the AI files.** You drop ideas, links and chats in an inbox. The assistant sorts them into the right notes, links them, keeps an index and a log, and checks for contradictions.
-- **Your history is data.** Google Takeout (or any other export) already records years of what you watched, searched and asked an AI about. Parsed carefully, it shows which interests are real, how long they've lasted, and what you've already learned.
-- **Private by default.** Every note has a `publish` field that starts at `false`. A build script publishes only notes you mark, and the AI is never allowed to change that field.
-- **One source of truth.** Because your skills, interests, projects and job history live in one searchable place, an AI can match you to jobs and write resumes from facts instead of guesses.
+A "second brain" is a place outside your head where your ideas, interests, notes and knowledge live in a form you can search and build on. Adding an AI assistant changes what it costs to maintain one. Filing, linking, summarizing, indexing and checking for contradictions are the tedious parts, and most people's systems die there. An assistant that can read and write your files can do that work. Then you can just think, capture, and use what you've stored.
 
----
+You can build it in layers, and each layer is useful on its own:
 
-## 2. The vault and sync
+| Layer | What you get | Section |
+|---|---|---|
+| A folder of notes plus an AI rulebook | An organized, searchable notebook the AI can maintain | 3 to 6 |
+| History mining | A map of your real, long-running interests | 7 |
+| Personal wiki | Everything you've learned, distilled per topic | 8 |
+| Capture habit | A system that keeps growing instead of going stale | 9 |
+| Use cases | Career, learning, projects, research, anything grounded in *your* facts | 10 |
+| Publishing | A website or portfolio drawn from the parts you choose | 11 |
 
-### 2.1 Create the vault
-
-1. Install [Obsidian](https://obsidian.md). On Linux, the AppImage or your distro's package works well; I'd avoid the sandboxed Flatpak if you want Git to behave.
-2. Create a vault, for example `~/vault`. A vault is just a folder of `.md` files.
-3. Create a **private** GitHub repo (for example `vault`) and push the folder to it:
-
-```bash
-cd ~/vault
-git init -b main
-git remote add origin git@github.com:YOUR-USER/vault.git
-git add . && git commit -m "First commit"
-git push -u origin main
-```
-
-4. Set your Git email to GitHub's noreply address (`ID+USER@users.noreply.github.com`), so your real email never ends up in commit history if anything is ever made public.
-
-### 2.2 Sync on desktop
-
-Install the **Obsidian Git** community plugin. Turn on auto commit and push (every 5 to 10 minutes) and **auto pull** (every 5 minutes). If auto pull is left at 0, your desktop drifts behind your phone and you get merge conflicts.
-
-### 2.3 Sync on phone
-
-- **Android:** the **GitSync** app syncs the vault folder with the repo; open the same folder in Obsidian mobile.
-- **iOS:** Working Copy, or the Obsidian Git plugin on mobile (slower), does the same job.
-
-**The one setting that saves you pain:** give the phone its own config folder. In Obsidian mobile, go to Settings → Files and links → *Override config folder* ([docs](https://obsidian.md/help/configuration-folder)) and set `.obsidian-mobile`, then add `.obsidian-mobile/` to `.gitignore`. Otherwise the phone's plugin settings sync to the desktop and can switch off the desktop's Git plugin (or worse, a bad phone sync deletes tracked files).
-
-### 2.4 `.gitignore` essentials
-
-```gitignore
-.obsidian/workspace*.json
-.obsidian-mobile/
-.trash/
-_[Ii]mports/
-```
-
-`_imports/` is where raw data exports go (section 6). Note the `[Ii]`: on Linux, `_Imports` and `_imports` are different folders, and an export dropped in the capitalized one would get committed.
-
-### 2.5 When sync breaks
-
-If the phone app reports a conflict or "corrupted repository data": copy any new notes off the phone, re-clone (or "download and overwrite"), copy the notes back, and sync. Since everything is in Git, nothing is lost that was ever pushed.
+Start with the first layer. Add the others when you feel the need.
 
 ---
 
-## 3. The map file
+## 2. Principles that make it work
 
-Put a `CLAUDE.md` (or `AGENTS.md`) at the root of the vault. Claude Code reads it automatically when it opens the folder. It's the rulebook and the table of contents in one, and it's the most important file in the system.
+These matter more than any tool choice.
 
-What mine covers:
-
-- **Where things are:** one line per folder saying what it's for and who may edit it.
-- **Hard rules:** never change `publish`; never edit raw sources; never touch your own pages unless asked; one topic per file; cite the file an answer came from; say "the vault doesn't say" instead of guessing.
-- **Routines:** the named jobs the AI runs on command (section 5).
-- **A pointer to a short `MEMORY.md`:** a handful of core facts about you, kept under a screen long. Long detail goes in topic files the AI opens only when needed.
-
-Then add a second file, **`Claude - read this first.md`** (any name works), for AI chats that *can't* reach the repo, such as a phone chat or another assistant. It repeats the hard rules and adds one important instruction:
-
-> If you can't save to the vault, don't pretend you did. Give me the finished note in one code block, with frontmatter, plus the exact path it belongs at. I'll paste it in.
-
-That turns any AI chat into a contributor without giving it write access.
-
-Keep the two files in step: when a rule changes in one, change it in the other.
+1. **Plain files you own.** Store notes as plain text (Markdown is the usual choice). Any app can open them, any AI can read them, and they'll outlive whatever app you use today.
+2. **One topic per note.** Small notes are easier to link, find, update and hand to an AI than long ones.
+3. **Separate what's yours from what the AI maintains.** Your own writing keeps your voice. Summaries, indexes and the reference material built from your notes are the AI's job. Decide where that line is and write it down.
+4. **Private by default.** Nothing leaves the vault unless you mark it, one item at a time. The AI never makes that call for you.
+5. **Record evidence, not just claims.** "I'm into X" is weak. "Came back to X in 60 separate weeks over three years" is strong. The same goes for skills: record what you've *done*, not what you've read about.
+6. **Keep what you did apart from what you learned about.** When the AI fills in background research, it goes in a clearly labeled section. Otherwise your notes slowly start to imply experience you don't have.
+7. **Corrections stick.** When you tell the AI a fact is wrong, it fixes the note *and* records the correction where future sessions will see it, so the next session doesn't repeat the mistake.
+8. **Unfinished is normal.** Most interests pause and come back. Don't let the AI treat the vault as a to-do list or nag you about it.
 
 ---
 
-## 4. Folder layout and note format
+## 3. Choose your tools
 
-```
-vault/
-├── CLAUDE.md                 map + rules for the AI
-├── MEMORY.md                 short core facts, always loaded
-├── Claude - read this first.md   rules for chats without repo access
-├── Inbox/
-│   ├── Inbox.md              one-line ideas, messy is fine
-│   └── Deep dives/           drop zone for chats to merge into the wiki
-├── Interests/                one note per interest or project (yours)
-├── Notes/                    pages the AI writes and maintains
-│   └── Wiki/                 one deep page per interest
-├── Sources/                  raw clipped articles, PDFs (read-only)
-├── Job hunt/                 tracker, one note per application, career profile
-├── Resumes/                  resume versions + tailoring notes
-├── Courses/                  per-project syllabus and lectures
-├── <Project>/                design history + changelog per project
-├── Website/                  homepage sections (published)
-├── Templates/                Obsidian templates
-├── tools/                    build.py, index.py
-├── index.md                  every page + one-line summary (generated)
-├── log.md                    append-only activity log
-├── decisions.md              dated decisions and why
-└── _imports/                 raw exports, never committed
-```
+You need three things: somewhere to write, a way to sync and back up, and an AI that can work with files.
 
-**Interest note template** (`Templates/Interest.md`):
+### 3.1 Where you write
+
+| Option | Good for |
+|---|---|
+| **Obsidian** | Markdown in a local folder, links between notes, graph view, a huge plugin ecosystem. Free for personal use. |
+| **Logseq** | Outliner style, daily journal first, local Markdown files. |
+| **VS Code or any text editor** | You already live in an editor and don't need a graph. |
+| **Notion, Apple Notes, etc.** | Easy, but your notes live in their database. If you want an AI to manage files directly, plan to export. |
+
+### 3.2 Sync and backup
+
+| Option | Tradeoffs |
+|---|---|
+| **Git + a private GitHub/GitLab repo** | Full history of every change, works with AI coding agents, free. Takes a little setup, and phone apps vary. |
+| **Syncthing** | Device-to-device, no cloud, free. No history unless you add one. |
+| **iCloud / Dropbox / Google Drive / OneDrive** | Easiest. Watch for sync conflicts, and know your files sit on their servers. |
+| **Your note app's own sync** (e.g. Obsidian Sync) | Smooth and encrypted, but paid. |
+
+If you want an AI agent to edit your notes and you want to be able to undo anything it does, **Git is the strongest choice**: every change is a commit you can inspect and revert.
+
+### 3.3 The AI helper
+
+| Option | How it works |
+|---|---|
+| **A coding agent with file access** (Claude Code, Codex CLI, Gemini CLI, Cursor, Aider…) | Opens your vault folder, reads a rulebook file automatically, edits notes, runs scripts, commits. The most capable option. |
+| **A note-app plugin** | AI inside the editor, usually limited to the open note or a search. |
+| **Any chat assistant, no file access** | Still useful. It hands you a finished note to paste in (see section 5.3). |
+
+Most people end up using two: an agent for big jobs and a phone chat for capture on the go.
+
+> **Example setup**
+> Obsidian on a Linux desktop and an Android phone. The vault is a private GitHub repo. The desktop syncs with the *Obsidian Git* plugin (auto commit/push, auto pull every 5 minutes); the phone uses the *GitSync* app. Claude Code does the heavy work. Phone chats hand over paste-ready notes.
+>
+> Two lessons from that setup:
+> - **Give the phone its own config folder** (Obsidian: Settings → Files and links → *Override config folder*, e.g. `.obsidian-mobile`, then gitignore it). Otherwise the phone's plugin settings sync to the desktop and can switch off the desktop's sync plugin.
+> - **Set the auto-pull interval.** If it's left at 0, the desktop drifts behind the phone and you get merge conflicts.
+
+---
+
+## 4. Design your structure
+
+There's no right folder layout. There's the one that matches how *you* think and what you want out of the vault. Answer these first:
+
+- **What goes in?** Ideas, interests, projects, reading, work, recipes, journals, photos?
+- **Who writes what?** Which notes are yours, which are the AI's, and which are raw material nobody edits?
+- **What comes out?** Answers to questions, a website, resumes, a book, a course?
+- **How do you capture?** Mostly on your phone, at a desk, by voice, by pasting chats?
+
+### 4.1 Common patterns
+
+| Pattern | Idea | Fits |
+|---|---|---|
+| **By role** | Folders for *capture*, *your notes*, *AI-maintained notes*, *raw sources*, *outputs* | People handing a lot to an AI. The ownership lines are obvious. |
+| **PARA** | Projects, Areas, Resources, Archive | Action-oriented people with many projects. |
+| **By life area** | Work, Health, Home, Learning, Creative… | People who think in domains. |
+| **Johnny.Decimal** | Numbered areas and categories (`10-19 Work`, `11 Clients`…) | People who like a fixed address for everything. |
+| **Flat + tags/links** | Almost no folders, structure in tags and links | Zettelkasten fans and heavy linkers. |
+
+You can mix them. A common hybrid is role-based at the top level, with whatever makes sense inside each folder.
+
+### 4.2 Building blocks worth having, whatever the pattern
+
+- **An inbox.** One place to dump things without deciding where they go. This matters more than anything else on the list.
+- **A raw sources folder** for clipped articles, PDFs, transcripts and exports. Treat it as read-only so you always have the original.
+- **A folder the AI owns** for summaries, concept pages and wiki pages.
+- **Templates** for anything you create more than twice.
+- **An index**, generated by a script or the AI, never by hand, listing every note with a one-line summary.
+- **A log**, append-only, of what changed and when.
+- **A decisions file**: dated one-liners on how and why the vault itself changed.
+- **A gitignored imports folder** for big raw data exports that should never be synced or committed.
+
+### 4.3 Note format
+
+Put a small block of properties (frontmatter) at the top of each note. That way the AI and any scripts can sort and filter notes without guessing. Choose only the fields you'll actually use:
 
 ```markdown
 ---
-status: spark        # spark, diving, building, parked, done
+summary: "One sentence on what this note is about"   # quote it: a colon breaks YAML
+status: active        # whatever states make sense to you
 tags: []
-summary: ""          # one sentence; always quote it (a colon breaks YAML)
-started: {{date:YYYY-MM-DD}}
-publish: false       # false, or the site it goes to
+created: 2025-01-01
+publish: false        # only if you'll ever publish anything
 ---
-
-## What hooked me
-
-## What I've learned
-
-## Rabbit holes off this one
-
-## Links
 ```
 
-`parked` is a normal status. The vault is not a to-do list, and the map file tells the AI not to nag about unfinished things.
+### 4.4 Sample layouts
 
-**Ownership split:** `Interests/` pages are yours, and the AI may only add links or facts when you ask. `Notes/` and `Notes/Wiki/` are the AI's to maintain. That split keeps your own voice intact while the machine does the bookkeeping.
+**Minimal (start here):**
+```
+vault/
+├── AGENTS.md or CLAUDE.md   the AI's rulebook
+├── Inbox.md
+├── Notes/                   everything, one topic per note
+├── Sources/                 raw material, read-only
+└── Templates/
+```
+
+**Learner / researcher:**
+```
+vault/
+├── Inbox/
+├── Topics/          your notes per subject
+├── Sources/         papers, articles, transcripts
+├── Wiki/            AI-written concept pages with citations
+├── Questions/       open questions worth chasing
+└── index.md, log.md
+```
+
+**Maker / builder:**
+```
+vault/
+├── Inbox/
+├── Ideas/
+├── Projects/<Project>/   notes, design history, changelog, photos
+├── Parts and suppliers/
+├── Sources/
+└── Templates/
+```
+
+> **Example setup**
+> A role-based hybrid:
+> ```
+> vault/
+> ├── CLAUDE.md              rulebook for the AI
+> ├── MEMORY.md              a few core facts, always loaded
+> ├── Inbox/ (+ Deep dives/) capture
+> ├── Interests/             one note per interest or project (owner's)
+> ├── Notes/ and Notes/Wiki/ AI-maintained pages
+> ├── Sources/               read-only raw material
+> ├── <Project folders>/     design history + changelog each
+> ├── Courses/               a syllabus and lectures per project
+> ├── Job hunt/, Resumes/    career layer
+> ├── Website/               homepage sections (published)
+> ├── Templates/, tools/
+> ├── index.md, log.md, decisions.md
+> └── _imports/              raw exports, gitignored
+> ```
+> Each interest note has `status` (spark, diving, building, parked, done), `tags`, `summary`, `started` and `publish`. "Parked" counts as a normal status, not a failure.
 
 ---
 
-## 5. Routines
+## 5. Give your AI a rulebook
 
-These go in the map file as named commands. Saying the name is the whole instruction.
+The single most useful file in the system is a plain-language rulebook at the root of the vault. Coding agents load it automatically. Name it `CLAUDE.md` for Claude Code or `AGENTS.md` for most others, or create both and have one point to the other.
+
+### 5.1 What to put in it
+
+- **A map.** One line per folder: what it's for, and who may edit it.
+- **Hard rules.** For example: never change `publish`; never edit raw sources; don't rewrite my notes unless asked; one topic per file; cite the file an answer came from; say "the vault doesn't say" instead of guessing.
+- **Routines.** Named jobs the AI runs on command (section 6).
+- **Tone.** How you want notes written.
+- **Topics to skip.** Anything the AI should leave out of notes entirely.
+- **Git hygiene**, if you use Git: pull before committing, which email to commit with, how to write log entries.
+
+### 5.2 Keep it short, and link out
+
+Keep the rulebook to a page or two. Put a small **core facts** file next to it with things about you that every session should know. Put long detail in topic notes that the AI opens only when needed.
+
+### 5.3 A second rulebook for chats without file access
+
+Add a short file (e.g. `AI - read this first.md`) that you paste into, or attach to, any chat assistant. It repeats the hard rules and adds:
+
+> If you can't save to the vault, don't pretend you did. Give me the finished note in one code block, with its properties, plus the exact path where it belongs. I'll paste it in.
+
+That way any AI chat can contribute to the vault without having write access. Keep the two rulebooks in step.
+
+> **Example setup**
+> `CLAUDE.md` holds the folder map, the two-website rules, the routines and the general rules, and pulls in a short `MEMORY.md`. A separate "read this first" file serves phone and web chats and ends with the paste-ready-note instruction.
+
+---
+
+## 6. Routines
+
+A routine is a named job written down in the rulebook. Saying its name is the whole instruction. Here's a menu; keep the ones you'd actually use and invent your own:
 
 | Routine | What the AI does |
 |---|---|
-| **Inbox** ("add this idea") | Adds one line to `Inbox/Inbox.md`. Promoting a line to an interest = copy the template into `Interests/`, delete the line. |
-| **Ingest** ("ingest <link or file>") | Saves the source to `Sources/`, gives you the key takeaways in a few lines, writes `Notes/Source - <title>.md`, creates or updates every concept page it touches, links both ways, flags contradictions with existing pages (and which is newer), rebuilds the index, logs it. One source at a time. |
-| **Query** | Reads `index.md`, opens the relevant pages, answers with citations to the files. Offers to save a good answer as a new page. |
-| **Lint** ("lint the vault") | Finds contradictions, stale claims, orphan pages, frequently mentioned concepts with no page, broken frontmatter. Reports first, fixes what you approve. |
-| **File a deep dive** | See section 8. |
-| **Project changelog** | After real work on a project, appends one entry to that project's changelog. See section 11. |
+| **Capture** ("add this") | Adds a line to the inbox, unsorted. |
+| **Process inbox** | Turns inbox lines into notes or merges them into existing ones, then clears them. |
+| **Ingest** ("ingest <link/file>") | Saves the source, tells you the key takeaways, writes a source summary, updates every related concept page, links both ways, flags contradictions with existing notes. |
+| **Query** | Answers from the vault with citations to notes; offers to save good answers as new notes. |
+| **Lint** | Finds contradictions, stale claims, orphan notes, missing links and broken properties. Reports first, then fixes what you approve. |
+| **Weekly review** | Summarizes what changed, what's active, what's stalled, and open questions. |
+| **File a deep dive** | Merges a pasted chat or research session into the right topic page (section 9). |
+| **Changelog** | After work on a project, appends a dated entry to its log (section 10.3). |
 
-`index.md` is regenerated by a small script (`tools/index.py`) that walks the vault and lists each page with its `summary` field. Never hand-edit it. `log.md` entries all start `## [YYYY-MM-DD] type | title`, so the log is greppable by date or by type.
+After each routine: rebuild the index and add a log entry.
 
-The ingest/query/lint layer is borrowed from [Andrej Karpathy's "LLM wiki" idea](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f). The difference here is that it's a personal wiki, not a research one, and it has a public side, so "never publish on your own" is the rule the AI can't break.
-
----
-
-## 6. Mining your activity history for interests
-
-Most people forget half their interests. Your watch history, search history and AI chat history don't.
-
-### 6.1 Get the data
-
-1. Go to [Google Takeout](https://takeout.google.com).
-2. Select **YouTube and YouTube Music** (history), **My Activity** (includes Search and Gemini Apps activity), and **NotebookLM** if you use it. If a format choice is offered, pick **JSON**: it's far easier to parse than the HTML default.
-3. Download, unzip into `~/vault/_imports/` (gitignored). Exports can be very large, and photos in them carry GPS, so they must never be committed.
-
-Other sources work the same way: ChatGPT and Claude chat exports, Reddit or Instagram data downloads, Kindle highlights, Spotify history.
-
-### 6.2 Count the right thing
-
-Raw view counts lie. The signal that an interest is real is **sustained attention over time**, so measure:
-
-- **Distinct weeks** with activity on a topic (not total videos).
-- **Searches** you typed about it (active seeking, not passive feed).
-- **AI chats** about it (you cared enough to ask questions).
-- **First and last date** seen.
-- **Top channels or sources.**
-
-A minimal YouTube parser for the JSON export:
-
-```python
-# tools/watch_stats.py: run with python -I tools/watch_stats.py path/to/watch-history.json
-import json, sys, collections, datetime as dt
-
-rows = json.load(open(sys.argv[1], encoding="utf-8"))
-by_channel = collections.defaultdict(lambda: {"videos": 0, "weeks": set(), "first": None, "last": None})
-for r in rows:
-    if "subtitles" not in r:          # removed videos, ads
-        continue
-    ch = r["subtitles"][0]["name"]
-    t = dt.datetime.fromisoformat(r["time"].replace("Z", "+00:00"))
-    s = by_channel[ch]
-    s["videos"] += 1
-    s["weeks"].add(t.strftime("%G-W%V"))
-    s["first"] = min(s["first"] or t, t)
-    s["last"] = max(s["last"] or t, t)
-
-for ch, s in sorted(by_channel.items(), key=lambda kv: -len(kv[1]["weeks"])):
-    if len(s["weeks"]) >= 5 or s["videos"] >= 15:
-        print(f'{len(s["weeks"]):4} wks {s["videos"]:5} vids  {s["first"]:%Y-%m}..{s["last"]:%Y-%m}  {ch}')
-```
-
-The export doesn't mark Shorts as such, so any Shorts share is an estimate (title tags like `#shorts`, very short gaps between watches). Treat it as a rough flag, not a measurement.
-
-Then have the AI cluster channels, video titles, searches and AI prompts into topics. A good threshold for "make a note" is **5+ distinct weeks or 15+ items**, and only for topics with clean evidence.
-
-### 6.3 Write one note per interest
-
-For each topic that clears the bar, the AI drafts an Interest note with an evidence section, for example:
-
-```markdown
-## From Google Takeout (YYYY-MM-DD)
-- About 140 videos between Mar 2022 and Nov 2025 (61 weeks), ~30% Shorts, and ~12 searches.
-- Sources: Channel A, Channel B, Channel C.
-```
-
-Go **granular**: one topic per note ("Home espresso" and "Coffee roasting", not "Coffee"). When a broad topic has three or more children, keep the broad note as a short hub that links to them, so old links still work.
-
-### 6.4 The pitfall: passive Shorts
-
-The biggest source of false interests is short-form video. Hundreds of Shorts or highlight clips that the feed served you can look like a strong interest, but nothing in the data shows you ever went looking for it.
-
-The rule that fixes it: **a topic with no searches and no AI chats, only scattered short clips, is suspect.** Flag those for you to confirm or delete instead of writing them up. Also note what the data can't see: anything you do offline (cooking, building, gardening) barely shows up, so "doing" beats "watching" when you weigh interests.
-
-### 6.5 Sensitive topics
-
-Decide up front which categories to skip entirely (health, relationships, finances, politics) and put that list in the map file. Anything that could read as a political stance gets a `politics` tag that keeps it off a real-name site. Anything strictly personal gets `private-only`, which blocks it from every site even if someone marks it by mistake.
+> **Example setup**
+> The ingest / query / lint trio comes from [Andrej Karpathy's "LLM wiki" idea](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f), plus routines for filing deep dives, project changelogs and website change requests. A small `tools/index.py` regenerates `index.md` from each note's `summary`. Log entries start `## [YYYY-MM-DD] type | title` so they're easy to grep.
 
 ---
 
-## 7. Building the personal wiki
+## 7. Seed it from your own history
 
-Interest notes say *that* you're into something. The wiki says *what you've learned about it*: every question you've asked, every answer you got, and what you worked out yourself.
+You've probably forgotten half your interests. Your data exports haven't. Mining them gives the vault a running start and an honest picture of what holds your attention.
 
-### 7.1 Page format
+### 7.1 Get your data
 
-One page per interest at `Notes/Wiki/<Interest name>.md`, linked back to its Interest note:
+Almost every app you use will give you your data: video and music history, searches, AI chats, reading, saved posts, reviews, purchases. **[How to export your history from every app](history-exports.md)** has step-by-step instructions for the big ones, plus what each export is good for.
 
-```markdown
----
-summary: "Wiki page: ..."
-sources: ["Gemini history", "YouTube history", "Source X"]
-updated: YYYY-MM-DD
-tags: [wiki, private-only]
-publish: false
----
+Put raw exports in a gitignored folder (e.g. `_imports/`). They're often huge, and they're full of personal data (photos with location data, private messages).
 
-# Home espresso (wiki)
+### 7.2 Measure the right thing
 
-Topic note: [[Home espresso]] · related: [[Coffee roasting]]
+Raw counts lie. The sign of a real interest is **sustained, active attention**. For each topic, look at:
 
-## Timeline            when it started, peaks, gaps, where it is now
-## What I asked        the questions, in your words, grouped
-## What I worked out   conclusions you reached yourself
-## Distilled answers   the useful facts, by subtopic, no filler
-## Where the AI was wrong   errors in past chats, with the correction
-## Background (researched)  outside research, with citations
-## Open threads        unanswered questions worth coming back to
-## Sources
-## AI chat links
-## YouTube             full table: date, title (link), channel, plays; plus searches
-```
+- **Distinct weeks or months** with activity, not total items.
+- **Active signals**: searches, questions asked to an AI, saved items, purchases, notes. These outweigh things a feed served you.
+- **Span**: first and last date seen, and whether it keeps coming back.
+- **Depth**: long-form content and follow-up questions vs. one-off clicks.
 
-Two design choices matter most:
+A reasonable bar for "this deserves a note" is something like **5+ separate weeks or 15+ items, with at least some active signal**. Tune it to your data.
 
-- **"Background (researched)" is kept separate** from your own history. Thin topics get filled in from outside sources, but in their own section, so the page never implies you did or studied something you didn't. This matters a lot once the vault feeds resumes (section 10).
-- **"Where the AI was wrong"** is a running record of mistakes in your past AI chats. It keeps old bad answers from being quietly treated as fact.
+### 7.3 The method
 
-Then add one link line under each Interest note's frontmatter (`- [[Wiki/Home espresso|Wiki: Home espresso]]`), so every interest opens straight into its wiki page.
+1. **Parse each export** into rows: date, source, title/text, creator/channel, kind (watched, searched, asked, saved).
+2. **Cluster into topics.** Group by creator, keywords and the AI's judgment.
+3. **Score each topic** using the signals above.
+4. **Draft one note per topic that clears the bar**, with an evidence section (counts, date range, top sources).
+5. **Go granular.** "Espresso" and "Coffee roasting" rather than "Coffee". When a broad topic has three or more children, make it a short hub note that links to them.
+6. **Review with your own eyes** before you trust it (7.4).
 
-### 7.2 Run it with parallel helper agents
+### 7.4 Pitfalls
 
-A few hundred pages is too much for one AI session's context. What worked:
+- **Algorithmic feeds create false interests.** Hundreds of short-form clips a feed pushed at you can look like a passion. If a topic has *no* searches, questions or saves, flag it for you to confirm. Don't write it up as an interest.
+- **Offline life is invisible.** Anything you do with your hands, outdoors or with people barely shows up. Add those interests yourself, and weigh *doing* above *watching*.
+- **Shared accounts** mix other people's history into yours.
+- **Sensitive topics.** Decide up front which categories to skip (health, relationships, finances, politics, whatever you choose) and put the list in the rulebook. Tag anything that should never leave the vault as private-only.
 
-1. **Samples first.** Write three pages by deliberate contrast (one deep topic, one medium, one thin) and settle the format before the big run.
-2. **Write one brief** with the page format, the rules (what to skip, never imply you did researched things, quote YAML strings), the data paths, and a finished sample.
-3. **Split the interest list into batches** (around 30 topics each) and give each batch to a helper agent with the same brief. The lead session collects the pages, checks them, and commits.
-4. **Second pass** for anything missed (often umbrella topics, which become hub pages linking their parts).
-5. **Fact-check pass.** A separate run checks uncited claims against outside sources: confirmed ones get citations, wrong ones get corrected (and logged under "Where the AI was wrong"), and anything unchecked stays marked "not separately cited". Search budgets run out, so expect to finish this over more than one run.
-6. **Prune.** Review the list of pages built only from passive clips (section 6.4) and delete the ones that were never real interests.
-
----
-
-## 8. The deep-dive filing habit
-
-The wiki stays alive because new learning has one place to land.
-
-- `Inbox/Deep dives/` is a drop zone. Paste a chat, export a conversation, jot rough notes or a list of links. One file per dive; putting the topic and date in the name helps.
-- Or in any AI chat with vault access, just say **"file this."**
-
-The routine:
-
-1. Match each file to its topic's wiki page (start a new page in the wiki format if there isn't one).
-2. Merge **only what's new**: questions into "What I asked", conclusions into "What I worked out", facts into "Distilled answers", errors into "Where the AI was wrong", plus timeline lines and links. No repetition.
-3. Bump `updated`, rebuild the index, log it.
-4. Delete the merged file from the drop zone. Leave anything unclear and ask.
-
-A `README.md` inside the drop zone holds these instructions, so any session finds them.
+> **Example setup**
+> Sources: Google Takeout (YouTube watch history, search history, Gemini chat history, NotebookLM notebooks). A short Python script counted, per channel, the videos, *distinct ISO weeks* and first/last dates. Then the AI clustered channels, titles, searches and Gemini prompts into topics at a bar of 5+ weeks or 15+ items. The first pass produced broad notes; a second pass split them into one topic per note, with hubs for big clusters. Each note got a section like:
+> ```markdown
+> ## From my history (YYYY-MM-DD)
+> - About 140 videos between Mar 2022 and Nov 2025 (61 weeks), ~30% short clips, ~12 searches.
+> - Sources: Channel A, Channel B.
+> ```
+> A starting point for the counting script (YouTube JSON export):
+> ```python
+> import json, sys, collections, datetime as dt
+> rows = json.load(open(sys.argv[1], encoding="utf-8"))
+> stats = collections.defaultdict(lambda: {"n": 0, "weeks": set(), "first": None, "last": None})
+> for r in rows:
+>     if "subtitles" not in r:      # removed videos, ads
+>         continue
+>     ch = r["subtitles"][0]["name"]
+>     t = dt.datetime.fromisoformat(r["time"].replace("Z", "+00:00"))
+>     s = stats[ch]; s["n"] += 1; s["weeks"].add(t.strftime("%G-W%V"))
+>     s["first"] = min(s["first"] or t, t); s["last"] = max(s["last"] or t, t)
+> for ch, s in sorted(stats.items(), key=lambda kv: -len(kv[1]["weeks"])):
+>     if len(s["weeks"]) >= 5 or s["n"] >= 15:
+>         print(f'{len(s["weeks"]):4} wks {s["n"]:5}  {s["first"]:%Y-%m}..{s["last"]:%Y-%m}  {ch}')
+> ```
+> The lesson that cost the most: several "interests" came only from passive short clips, with no searches and no chats. They had to be pruned by hand.
 
 ---
 
-## 9. Publishing a website from the vault
+## 8. Grow a personal wiki
 
-### 9.1 The pipeline
+An interest note says *that* you care about something. A wiki page says *what you know about it*: the questions you've asked, the answers you got, what you worked out, and where you're still unsure.
 
-```
-Obsidian (desktop/phone) → private vault repo → GitHub Actions runs tools/build.py
-                         → pushes HTML to a public repo → GitHub Pages
-```
+### 8.1 Choose your page sections
 
-- **`publish` frontmatter** decides what goes out: `false` (default), or the name of the site.
-- **`tools/build.py`** (a few hundred lines of Python with `markdown` and `pyyaml`) turns published notes into pages: interest pages with a filterable index, project cards grouped by category, recipe tiles, photo and painting galleries, and a homepage built from one note per section.
-- **Images:** `![[photo.jpg|caption]]` becomes a figure. Every image is re-saved at a capped size with **EXIF and GPS stripped**.
-- **Links:** a `[[link]]` to a note that isn't on the same site is removed, text and all, so private note titles never leak. List items that were only such a link disappear too.
-- **Workflow:** `.github/workflows/publish.yml` runs on every push to `main`, builds, and pushes to the public site repo using a **fine-grained token limited to that one repo**, stored as an Actions secret. Live in about a minute.
+Pick the ones that fit. Some useful ones:
 
-### 9.2 The homepage is notes too
+- **Timeline**: when it started, peaks, gaps, where it stands now
+- **What I asked**: your questions over time, in your own words
+- **What I worked out**: conclusions you reached yourself
+- **Distilled answers**: the useful facts, by subtopic, no filler
+- **Where the AI was wrong**: errors in past AI answers, with corrections
+- **Background (researched)**: outside research with citations, **kept separate** from your own history
+- **Open threads**: questions worth coming back to
+- **Sources**: links, books, videos, chats
 
-`Website/` holds one note per homepage section (intro, projects, galleries, a code section with repo cards, and so on). Frontmatter sets the type, label, heading and menu name; the body is the section's text. So you can rewrite the homepage from your phone.
+Whatever sections you choose, keep the separation from principle 6: researched background never gets mixed into "what I did".
 
-Add an **`Edit links.md`** note with direct GitHub edit links to each section, and a **`Website change requests.md`** note where you jot changes one per line; saying "do my website changes" makes the AI apply them all and clear the list.
+### 8.2 Build it in passes
 
-### 9.3 Guardrails
+A wiki of hundreds of pages is too big for one AI session. What scales:
 
-- `private-only` tag: blocked from every site, even if `publish` is set.
-- `politics` tag: never on the real-name site.
-- The AI never changes `publish`, and never suggests a batch of notes to publish. You pick each public page by hand.
-- Folders whose whole purpose is public (a photo gallery folder) are yours alone to add to.
+1. **Write a few sample pages first**, deliberately different (one deep topic, one medium, one thin), and settle the format before the big run.
+2. **Write one brief**: page format, rules, what to skip, where the data is, a finished sample.
+3. **Batch it.** Split the topic list and give each batch to a separate AI session or helper agent with the same brief. One lead session reviews and commits.
+4. **Second pass** for what was missed.
+5. **Fact-check pass.** Check uncited claims against outside sources: add citations, correct errors (and log them under "Where the AI was wrong"), and mark the rest unverified.
+6. **Prune** pages that turn out not to be real interests.
 
-### 9.4 Optional: a second, anonymous site
-
-If you want a place to write without your name on it, the same build can target a second site. Each note goes to one site or the other, never both, and links between them are stripped. Keep an `IDENTITY.txt` list of words that identify you (name, city, usernames, project names); the anonymous build **fails** if any of them appears, or if a photo still has metadata. It's a cheap, mechanical check that catches mistakes a person would miss.
+> **Example setup**
+> Pages live in `Notes/Wiki/<Interest>.md`, are tagged private, and link back to their interest note. Each interest note has one link line at the top: `- [[Wiki/<Interest>|Wiki: <Interest>]]`. Sections: Timeline, What I asked, What I worked out, Distilled answers, Where Gemini was wrong, Background (researched), Open threads, Sources, chat links, and a full table of related videos. It was built from three samples, then helper agents in batches of about 30 topics, then a second pass, a fact-check pass, and pruning.
 
 ---
 
-## 10. The career layer
+## 9. Keep it alive
 
-This is where the whole system pays off. A vault that knows your skills, your real interests, your projects and every application you've sent is a **retrieval-augmented generation (RAG) source about you**. The assistant retrieves from your own files before it writes anything, so job matches and resumes come from evidence, not from a model's guess about what sounds good.
+A second brain goes stale the moment adding to it is a chore. Make capture effortless and filing someone else's job.
 
-### 10.1 The pieces
+- **One drop zone** for anything worth keeping: a pasted chat, a voice-note transcript, a list of links, rough notes. One file per drop; put the date and topic in the name.
+- **One phrase to file it** ("file this"). The AI matches it to the right page, merges **only what's new** into the right sections, updates dates, rebuilds the index, logs it, and deletes the dropped file. Anything unclear stays put with a question.
+- **A README inside the drop zone** with these instructions, so any session or any assistant finds them.
+- **Re-run your exports** every few months and add only what's new.
+- **A regular lint** (weekly or monthly) to catch drift.
 
-| File | What it holds |
+> **Example setup**
+> `Inbox/Inbox.md` for one-line ideas, and `Inbox/Deep dives/` as the drop zone for chats and research sessions, which get filed into the matching wiki page.
+
+---
+
+## 10. Put it to work
+
+The payoff comes from using the vault as **grounded context**. An AI that retrieves from your notes before it writes works from evidence about *you*, so its answers don't drift into generic guesses. That's retrieval-augmented generation (RAG), and over plain files you don't need special tooling: an agent that can read the index and search files already does it well. If you outgrow that, add full-text search (e.g. SQLite FTS5) or embeddings later. Keep the Markdown as the source of truth.
+
+Some directions:
+
+- **Career and job hunting** (10.1)
+- **Learning**: courses, flashcards, explain-it-back sessions built from your own notes (10.4)
+- **Projects**: design histories and changelogs (10.2, 10.3)
+- **Research and writing**: drafts that cite your sources and notes
+- **Planning**: decisions, goals, "what did I conclude last time?"
+- **Health, fitness, cooking, hobbies**: logs and experiments in one searchable place (keep the sensitive parts private)
+
+### 10.1 Career: a job hunt grounded in real skills and interests
+
+Useful pieces (name them however you like):
+
+| Piece | Holds |
 |---|---|
-| `Job hunt/Career profile.md` | Likes, dislikes, constraints (shifts, physical load, travel), a **skills inventory**, trends in the hunt, career paths worth a look. The AI keeps it current and dates each change. |
-| `Job hunt/Career handoff.md` (or similar) | The standing reference for any AI doing career work: **skills-honesty rules**, resume rules, interview-coaching preferences. Read before any job task. |
-| **Skills-honesty rules** | An exact list of what you must *never* be credited with (things you've only watched, studied, or assisted on), the precise wording for borderline ones ("assisted on…", "first build planned"), plus a confirmed-true list. Rule: if unsure, ask and mark it unconfirmed. |
-| `Job hunt/Job hunt.md` | The tracker table: company, role, applied date, status, resume used, link to the application note. A second "to apply" table holds shortlisted jobs. |
-| One note per application | From a template: why I liked it, fit and gaps, responses (dated, newest at bottom), and **the full posting text**, because postings disappear. |
-| `Resumes/Resume library.md` | Which resume version to start from for each job family, what each one leads with, naming rules, and standing tailoring rules. |
-| `Resumes/Project openness.md` | Which projects to show publicly and at what depth for job hunting, plus the checks every repo passes before going public (secrets, personal info, copyright, license/README, opsec). |
-| Interest map | Every sustained interest cluster with "evidence of doing vs. only watching", used to find career directions you might not have considered. |
+| **Career profile** | Likes, dislikes, constraints (schedule, physical load, travel, pay floor), a skills inventory, career directions, trends from the hunt so far |
+| **Skills-honesty list** | What you've really done, what you've only studied or assisted with, and the exact wording for borderline cases ("assisted with…", "first build planned"). Rule: if unsure, ask and mark it unconfirmed. |
+| **Tracker** | A table: company, role, date, status, resume used, link to the application note |
+| **One note per application** | Why it appealed, fit and gaps, responses (dated), and **the full posting text**, because postings disappear |
+| **Resume library** | Which resume version to start from for each kind of job, and standing tailoring rules |
+| **Openness guide** | Which projects to show publicly, and what to check before anything goes public |
 
-### 10.2 Why it works so well
+Why it works:
 
-- **Grounded retrieval.** Every resume line traces back to a file: a confirmed-skills list, a project's design history, a changelog entry. The assistant is told to claim nothing beyond them.
-- **It catches inflation.** AI resume writers love to round up ("familiar with" becomes "expert in"). The honesty list is a hard filter against that, and the confirmed-facts file means you only answer each question about your past once.
-- **Interest-weighted matching.** Years of measured attention (section 6) say what you'd actually enjoy, not just what you're qualified for. A job that matches both is a much better bet.
-- **Consistency.** Some employers use AI screening to look for inconsistencies between a resume, a portfolio and public repos. Because all of them come out of the same vault, they agree.
-- **Memory across sessions.** A new AI chat a month later reads the tracker, the profile and the rules, and picks up exactly where the last one left off.
-- **No special tooling.** An AI that can read files and `grep` already does good retrieval over plain Markdown with a maintained index. If you outgrow that, parse exports into SQLite with full-text search (FTS5) and an embeddings table; the Markdown stays the source of truth.
+- **Every claim traces to a file.** The AI may only use confirmed skills and documented projects. That's a hard filter against the inflation AI resume writers love ("familiar with" becoming "expert").
+- **Interest-weighted matching.** Your measured interests (section 7) point to jobs you'd *enjoy*, not just ones you qualify for.
+- **Consistency.** Resume, portfolio and public repos all come from the same facts, so they agree. That matters as more employers screen with AI.
+- **Memory across sessions.** A new chat a month later reads the tracker and profile and picks up where the last one stopped.
 
-### 10.3 The loop
+A loop that works: **scan** postings against the profile → **shortlist** with a note per job → **tailor** from the closest resume, using only confirmed facts → **apply** and update the tracker → **log responses** → feed what you learn back into the profile.
 
-1. **Scan.** "Find jobs near X with better than even odds." The AI searches job boards, reads your profile and honesty rules, and writes a dated scan note ranking picks by stated-requirement fit, each with its one honest gap.
-2. **Shortlist.** Each pick gets an application note (posting saved) and a row in the "to apply" table.
-3. **Tailor.** The AI copies the closest version from the resume library, reorders sections for the job family (experience first for trades and manufacturing, projects first for startups), and writes only confirmed facts. Anything uncertain is highlighted for you to confirm.
-4. **Apply.** Say "applied to X": the row moves to the main table, the note gets its date and status.
-5. **Follow up.** Say "heard back from Y": a dated line under Responses, status updated.
-6. **Learn.** Trends (what gets replies, what you keep rejecting) go back into the career profile.
+Extras worth trying: a sortable list of hundreds of job titles (yes / maybe / no) to surface patterns, short "day in the life" sketches of possible futures to react to, and a bank of five to ten true stories in STAR form for interviews.
 
-### 10.4 Extras that helped
+> **Example setup**
+> `Job hunt/` holds the tracker table, one note per application (from a template), a career profile and a standing career reference with the skills-honesty rules. `Resumes/` holds every tailored version plus a resume library mapping job families to versions. Job scans are dated notes that rank picks by stated-requirement fit, each with its one honest gap.
 
-- **A job-title sorter.** A list of a few hundred job titles, from near-fit to deliberately far afield, sorted Yes / Maybe / No in a small interactive page, with the answers copied back into the vault. If you say yes easily, the maybes and nos carry the signal, and patterns show up fast (for example, "hands-on and outdoors: yes; desk-bound: maybe").
-- **"Day in the life" future timelines.** A few ordinary good days in different possible futures, each built from the vault's career, money and location notes, to react to ("yes, that" / "no, not that"). Reactions are easier than abstract goals.
-- **An interview story bank.** Five to ten true stories in STAR or CARL shape (context, action, result, learning) pulled from the vault, so you can pick one live instead of reciting a script.
-- **Blind-screening variants.** Some employers ask for resumes with no name or contact details; keep a note of how to produce one.
+### 10.2 Project design histories
 
----
+For anything you build, ask the AI to write the full design history from every chat, note and file: a timeline table, one section per idea (origin, versions, why it changed, status, options rejected), dead ends, and a numbered list of key decisions (D1, D2…). Tell it not to invent anything, to write "approx." for unknown dates, and to mark inferred reasoning. It's great portfolio material and a ready-made source of interview stories.
 
-## 11. Project records
+### 10.3 Project changelogs
 
-For anything you build, keep three kinds of record next to the project. They double as portfolio material and interview stories.
-
-### 11.1 Design history (written once, looking back)
-
-One file per project, written by an AI from every chat, note and file about it, with a prompt like:
-
-> Lay out the full design history of this project: every idea and how it grew, changed or got dropped. Don't invent anything; write "approx." for unknown dates and mark inferred reasoning "(inferred)". Structure: a 3-sentence summary; a timeline table (date, stage, what changed, why); one section per idea with Origin, Versions (v1 → v2 → current), Why it changed, Status (kept/changed/dropped/parked), Options rejected and why; dead ends and lessons; and a numbered key-decisions list (D1, D2…).
-
-Write it in first person, with a short "My key calls" list up top showing which decisions were yours and which came from an AI assistant. A cleaned-up copy can go in the project's public repo.
-
-### 11.2 Changelog (written as you go)
-
-`<Project>/<Project> - changelog.md`: append-only, newest at the bottom, picking up where the design history stops. Decision numbers continue from it (if the history ended at D12, the next is D13). Entry template:
+From then on, one append-only log per project, newest at the bottom, picking up where the design history stops:
 
 ```markdown
 ## YYYY-MM-DD | Short title
 - **Type:** change / decision / dead end / build / test / fix / idea
 - **What changed:**
 - **Why:**
-- **Origin:** me / design assistant / outside source
-- **Decision:** D13 (only for key decisions)
+- **Origin:** me / AI assistant / outside source
 - **Status:** kept / changed / dropped / parked
-- **Links:** commit, PR, chat
+- **Links:**
 ```
 
-Fix a wrong entry by adding a correction, not by rewriting. Put a short paste-in prompt in each project's AI instructions so every project chat appends entries automatically.
+Fix a wrong entry by adding a correction, not by rewriting it. Put a one-paragraph instruction in each project's AI chat so entries get added automatically.
 
-### 11.3 A course for every project ("Project Professor")
+### 10.4 A course for every project
 
-If you build with AI help, it's easy to end up with working things you don't fully understand. The fix: give each project's AI a standing prompt to act as a professor. A separate "lecture hall" chat writes a university-style **syllabus** for the project and then full **lectures** on the theory and the real decisions behind it, so you learn the systems while you build them. Files go in `Courses/<Project>/Syllabus.md` and `Lecture NN - <title>.md`, using syllabus and lecture templates. It also makes honest resume wording easy: "I build with AI coding agents and use them to write a university-level course on each project so I learn the systems as I go."
+If you build with AI help, it's easy to end up with things that work but that you don't fully understand. Have a separate chat act as a professor for the project. It writes a syllabus, then lectures on the theory and the real decisions behind what you built, so you learn the systems while you build them. Save them per project (`Courses/<Project>/Syllabus.md`, `Lecture 01 - ….md`).
 
 ---
 
-## 12. Small tricks that made it work
+## 11. Optional: publish part of it
 
-- **`Order.md` for ordering by number.** Reordering lines on a phone is painful (no drag, awkward cut and paste). One note sets the order of everything on the site with numbered lines (`- 3 Project name`); lowest first, decimals slot in between (`2.5`), unlisted items follow automatically. Editing a number is easy on any screen.
-- **Quote every YAML `summary`.** An unquoted colon breaks the build.
-- **Raw exports never get committed.** They live in the gitignored `_imports/`; the AI reads them only to draft notes.
-- **Always `git pull --rebase` before an AI commits.** You'll be syncing from your phone at the same time.
-- **Odd files are work in progress.** Tell the AI that stray notes and empty stubs are yours, not leftovers to clean up.
-- **Corrections go into memory immediately.** When you tell the AI "that's wrong" about a fact, it fixes the note *and* records the correction where future sessions will see it (the map file, memory or the honesty list). Otherwise the next session repeats the mistake.
-- **`decisions.md`.** A dated one-liner for every decision about the vault itself, and why. Settles "why is it like this?" months later.
-- **Templates for everything repeated:** interest, recipe, job application, syllabus, lecture.
+If you want a website, portfolio or public garden, publish **from** the vault so there's only one copy of everything.
+
+| Option | Effort |
+|---|---|
+| Obsidian Publish | Paid, near-zero setup |
+| Quartz, Hugo, Jekyll, Eleventy, MkDocs | Free static site generators. Host on GitHub Pages, Netlify or Cloudflare Pages |
+| Your own small build script + GitHub Actions | Full control. An AI agent can write it for you |
+
+Guardrails that matter whichever you choose:
+
+- **Opt-in per note** (`publish: true` or a site name), with the default set to off.
+- **A "private-only" tag** that blocks a note even if it's marked by mistake.
+- **Strip links to unpublished notes**, link text included, so private titles don't leak.
+- **Strip image metadata** (EXIF/GPS) at build time.
+- **The AI never flips the publish switch.** You pick every public page yourself.
+- If you run an **anonymous site** alongside a named one: each note goes to one site only, and keep a list of identifying words that makes the anonymous build fail if one shows up.
+
+> **Example setup**
+> A Python `build.py` (with `markdown` and `pyyaml`) turns notes marked for publishing into interest pages, project cards, recipe tiles and galleries, with a homepage built from one note per section. A GitHub Actions workflow runs it on every push to `main` and pushes the HTML to a separate public repo served by GitHub Pages, using a fine-grained token limited to that repo. It goes live in about a minute.
+
+---
+
+## 12. Small tricks
+
+- **Order by number.** Reordering lines on a phone is painful. One note with numbered lines (`- 3 Project name`; decimals slot in between) can set the order of anything a script displays.
+- **A change-requests note.** Jot changes one per line. Saying "do my changes" makes the AI apply them all and clear the list.
+- **Edit links.** A note of direct links to edit key files on GitHub's web editor makes it easy to fix things from any device.
+- **Quote YAML strings** that might contain a colon.
+- **Pull before the AI commits** if you also edit from your phone.
+- **Tell the AI your stray files are works in progress**, so it doesn't "tidy" them away.
+- **Watch the case of folder names** in `.gitignore` on Linux: `_Imports` and `_imports` are different folders.
 
 ---
 
 ## 13. Privacy checklist
 
-Before anything leaves the private repo:
+Before anything leaves the vault:
 
-- [ ] `publish` set by you, for this specific note.
-- [ ] No `private-only` content, no personal names of other people, no addresses or phone numbers.
-- [ ] Images stripped of EXIF/GPS (the build does this; check anyway for images added by hand).
-- [ ] No secrets in the full Git history (tokens, `.env`, keys). If one was ever committed, rotate it.
-- [ ] Commits use your noreply email.
-- [ ] Nothing copyrighted you don't have rights to (manuals, paywalled text).
-- [ ] For a public repo: a LICENSE and a README explaining what it is and its status.
+- [ ] You chose it, item by item.
+- [ ] Nothing tagged private, and no other people's personal details, addresses or phone numbers.
+- [ ] Images stripped of location and camera data.
+- [ ] No secrets anywhere in Git history (tokens, `.env`, keys). If one was ever committed, rotate it.
+- [ ] Commits use a no-reply email if the repo is public.
+- [ ] Nothing copyrighted that you don't have the rights to.
 - [ ] Making a repo public is effectively permanent (forks and caches stay). Decide repo by repo.
 
 ---
 
-## 14. Copy-paste starter prompt
+## 14. Starter prompt
 
-Paste this into an AI assistant that can work with files and Git (Claude Code works well):
+Paste this into an AI assistant that can work with files (or into a regular chat, if you'll copy the files yourself):
 
 ```
-Help me set up an AI-maintained "second brain" in Obsidian. Go one step at
-a time, explain each step for a beginner, tell me exactly what I need to
-click or run myself, and never put tokens in a file or in chat.
+Help me design and set up an AI-assisted "second brain". Don't assume a
+structure. Interview me first, a few questions at a time:
 
-1. A vault of plain Markdown notes, one topic per note, in a PRIVATE GitHub
-   repo. Desktop sync with the Obsidian Git plugin (auto pull on); phone
-   sync with a git app, using a separate gitignored mobile config folder.
-2. A CLAUDE.md map at the root: what each folder is for, what you may and
-   may not edit, and named routines (inbox, ingest, query, lint, file a deep
-   dive, project changelog). Plus a short MEMORY.md of core facts, and a
-   "read this first" file for AI chats without repo access that tells them
-   to hand me paste-ready notes with their path.
-3. Folders: Inbox/ (with Deep dives/), Interests/ (mine), Notes/ and
-   Notes/Wiki/ (yours), Sources/ (read-only), Job hunt/, Resumes/,
-   Templates/, tools/, index.md (generated), log.md, decisions.md, and a
-   gitignored _imports/ for raw data exports.
-4. Every note has frontmatter with publish: false by default. You never
-   change it. A private-only tag blocks a note from publishing.
-5. Later: parse my Google Takeout (JSON) to find sustained interests by
-   distinct weeks, searches and AI chats (not raw view counts, and flag
-   topics that are only passive short clips), and draft one Interest note
-   per topic. Then build a wiki page per interest with the format: Timeline,
-   What I asked, What I worked out, Distilled answers, Where the AI was
-   wrong, Background (researched, kept separate), Open threads, Sources.
-6. Later: a career layer (career profile, skills-honesty list, job tracker,
-   one note per application with the posting saved, resume library) that
-   you use as the only source of facts when matching jobs or tailoring
-   resumes. Never claim a skill that isn't on the confirmed list.
-7. Optional: a Python build script and GitHub Actions workflow that publish
-   only marked notes to a GitHub Pages site, stripping image metadata and
-   removing links to unpublished notes.
+- What do I want to keep (ideas, interests, projects, reading, work, life
+  admin, creative work)? What do I want to get out of it (answers, a
+  website, a job hunt, learning, writing)?
+- Which devices do I write on, and do I want version history?
+- Which notes stay mine, and which should you maintain?
+- Are there topics you should never write about?
 
-Start with steps 1 to 4 and one example note. Add the rest when I ask.
+Then propose:
+1. A tool stack (notes app, sync/backup, how you'll access the files) with
+   the tradeoffs in one line each.
+2. A folder structure that fits my answers, with an inbox, a read-only
+   sources folder, a folder you own, templates, a generated index and an
+   append-only log.
+3. A note format: a small set of properties I'll actually use, with
+   private-by-default publishing if I want any.
+4. A rulebook file (AGENTS.md / CLAUDE.md): folder map, hard rules, tone,
+   topics to skip, and named routines (capture, process inbox, ingest,
+   query, lint, file a deep dive).
+5. Optional next layers, for later: mining my data exports for sustained
+   interests (count distinct weeks and active signals, flag passive-feed
+   topics), a per-topic personal wiki that keeps researched background
+   separate from what I've done, and use cases like a job hunt grounded
+   only in confirmed skills.
+
+Explain each step for a beginner, tell me exactly what I need to click or
+run, never put passwords or tokens in a file or chat, and start small:
+set up the first layer and one example note.
 ```
 
 ---
 
-*This guide describes a working personal setup in general terms. Adapt the folders and rules to your own life; the parts that matter most are the map file, private-by-default publishing, and keeping what you've done separate from what you've only read about.*
+*Adapt everything here. What matters most is plain files you own, a written rulebook for your AI, private by default, and keeping what you've done separate from what you've only read about.*
